@@ -13,6 +13,14 @@ include("test_utils.jl")
 include("get_div_grad.jl")
 root = 0
 
+# Run the distributed-matrix tests on several ranks, so that entries are assembled across processes.
+@testset "distributed matrix (2 MPI ranks): " begin
+  script = joinpath(@__DIR__, "mpi_distributed.jl")
+  project = Base.active_project()
+  cmd = `$(MPI.mpiexec()) -n 2 $(Base.julia_cmd()) --startup-file=no --project=$project $script`
+  @test success(pipeline(cmd; stdout = stdout, stderr = stderr))
+end
+
 # Initialize MPI.
 MPI.Init()
 comm = MPI.COMM_WORLD
