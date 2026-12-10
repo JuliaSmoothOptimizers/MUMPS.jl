@@ -64,6 +64,25 @@ end
     MPI.Barrier(comm)
   end
 
+  @testset "ranks without local entries" begin
+    # the host supplies every entry, the other ranks supply none
+    mumps = distributed_mumps(Float64, mumps_symmetric)
+    A_loc = rank == root ? A : spzeros(n, n)
+    associate_matrix!(mumps, A_loc)
+    @test mumps.nnz_loc == (rank == root ? nnz(triu(A)) : 0)
+    factorize!(mumps)
+    @test mumps.err == 0
+    associate_rhs!(mumps, rhs)
+    solve!(mumps)
+    @test mumps.err == 0
+    x = get_solution(mumps)
+    if rank == root
+      @test norm(A * x - rhs) ≤ tol * norm(rhs) * norm(A, 1)
+    end
+    finalize(mumps)
+    MPI.Barrier(comm)
+  end
+
   @testset "unsupported ICNTL[18]" begin
     mumps = distributed_mumps(Float64, mumps_unsymmetric)
     MUMPS.set_icntl!(mumps, 18, 1; displaylevel = 0)

@@ -16,7 +16,8 @@ root = 0
 # Run the distributed-matrix tests on several ranks, so that entries are assembled across processes.
 @testset "distributed matrix (2 MPI ranks): " begin
   script = joinpath(@__DIR__, "mpi_distributed.jl")
-  cmd = `$(MPI.mpiexec()) -n 2 $(Base.julia_cmd()) --startup-file=no $script`
+  project = Base.active_project()
+  cmd = `$(MPI.mpiexec()) -n 2 $(Base.julia_cmd()) --startup-file=no --project=$project $script`
   @test success(pipeline(cmd; stdout = stdout, stderr = stderr))
 end
 
@@ -81,9 +82,6 @@ end
 end
 @testset "ScaLAPACK: " begin
   include("mumps_test_scalapack.jl")
-end
-@testset "distributed matrix: " begin
-  include("mumps_test_distributed.jl")
 end
 
 MPI.Barrier(comm)
